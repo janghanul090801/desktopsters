@@ -1,0 +1,19 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "topster-wallpaper",
+  "outputfilename": "TopsterWallpaper",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "Topster Wallpaper"
+  },
+  "info": {
+    "companyName": "Topster Wallpaper",
+    "productName": "Topster Wallpaper",
+    "productVersion": "1.0.0",
+    "copyright": "Based on Topsters.org (AGPL-3.0)",
+    "comments": "Create Topster charts and apply them as Windows wallpapers."
+  }
+}

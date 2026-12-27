@@ -1,0 +1,31 @@
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/nunito-v16-latin-regular.woff2") format("woff2");
+}
+
+:root {
+    --ui-bg: #000000;
+    --blue-bg: #0F9B8E;
+    --text-color: #ffffff;
+    --accent: #ff7f50;
+    --input-bg: #cccccc;
+
+    color-scheme: dark;
+}
+
+.dnd-container {
+    height: 260px;
+    width: 260px;
+    position: fixed;
+    left: 10000px;
+}
+
+.dnd-img {
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+    filter: opacity(0.9);
+}
