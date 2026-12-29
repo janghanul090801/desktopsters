@@ -21,11 +21,11 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"golang.org/x/image/bmp"
 
-	"topsterwallpaper/internal/imagecache"
-	"topsterwallpaper/internal/search"
-	"topsterwallpaper/internal/topster"
-	"topsterwallpaper/internal/wallpaper"
-	"topsterwallpaper/internal/winwallpaper"
+	"hanull09/desktopsters/internal/imagecache"
+	"hanull09/desktopsters/internal/search"
+	"hanull09/desktopsters/internal/topster"
+	"hanull09/desktopsters/internal/wallpaper"
+	"hanull09/desktopsters/internal/winwallpaper"
 )
 
 const (

@@ -1,4 +1,4 @@
-module topsterwallpaper
+module hanull09/desktopsters
 
 go 1.27.0
 
