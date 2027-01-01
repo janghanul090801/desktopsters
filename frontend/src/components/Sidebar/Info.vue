@@ -20,7 +20,7 @@ onMounted(async () => {
   <div class="info-panel">
     <h2>Topster Wallpaper</h2>
     <p>
-      Topsters.org의 에디터와 <code>.topster</code> 차트 형식을 기반으로 만든 Windows 데스크톱 배경화면 제작 앱입니다.
+      Topsters.org의 에디터와 <code>.topster</code> 차트 형식을 기반으로 만든 Windows / macOS 데스크톱 배경화면 제작 앱입니다.
     </p>
 
     <h3>주요 기능</h3>
@@ -28,7 +28,7 @@ onMounted(async () => {
       <li>기존 <code>.topster</code> 차트 가져오기 / 내보내기</li>
       <li>앨범 검색, 추가, 삭제, 교체, 드래그로 순서 변경</li>
       <li>해상도별 Wallpaper Template에 맞춘 배경화면 합성</li>
-      <li>미리보기 및 Windows 배경화면 적용 / 이미지 저장</li>
+      <li>미리보기 및 Windows / macOS 배경화면 적용 / 이미지 저장</li>
     </ul>
 
     <h3>라이선스</h3>
@@ -39,6 +39,7 @@ onMounted(async () => {
 
     <div v-if="info" class="app-meta">
       <div><span>Version</span><strong>{{ info.version }}</strong></div>
+      <div><span>Platform</span><strong>{{ info.platform }}</strong></div>
       <div><span>License</span><strong>{{ info.license }}</strong></div>
       <div><span>Data folder</span><strong class="path">{{ info.dataDir }}</strong></div>
     </div>

@@ -13,12 +13,13 @@ import (
 	_ "image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
 	"unicode"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 	"golang.org/x/image/bmp"
 
 	"hanull09/desktopsters/internal/imagecache"
@@ -117,9 +118,21 @@ func (a *App) GetAppInfo() AppInfo {
 	return AppInfo{
 		Name:     appName,
 		Version:  appVersion,
-		Platform: "windows",
+		Platform: runtime.GOOS,
 		DataDir:  a.dataDir,
 		License:  "AGPL-3.0",
+	}
+}
+
+// platformName returns the user-facing desktop platform name.
+func platformName() string {
+	switch runtime.GOOS {
+	case "windows":
+		return "Windows"
+	case "darwin":
+		return "macOS"
+	default:
+		return runtime.GOOS
 	}
 }
 
@@ -178,8 +191,9 @@ func (a *App) RenderWallpaper(chartImage, templateID string) (RenderResult, erro
 }
 
 // ApplyLatestWallpaper applies the most recently rendered wallpaper to the
-// Windows desktop. The PNG is converted to BMP first for maximum
-// compatibility with SystemParametersInfoW.
+// desktop. On Windows the PNG is converted to BMP first for maximum
+// compatibility with SystemParametersInfoW; on macOS the PNG is applied
+// directly via System Events.
 func (a *App) ApplyLatestWallpaper() (ActionResult, error) {
 	a.mu.Lock()
 	last := a.lastRender
@@ -191,16 +205,20 @@ func (a *App) ApplyLatestWallpaper() (ActionResult, error) {
 		return ActionResult{}, errors.New("생성된 배경화면 파일을 찾을 수 없습니다. 미리보기를 다시 생성해 주세요")
 	}
 
-	bmpPath := filepath.Join(a.rendersDir, "apply-current.bmp")
-	if err := stageBMP(last.FilePath, bmpPath); err != nil {
-		return ActionResult{}, fmt.Errorf("Windows용 배경화면 파일을 준비하지 못했습니다: %w", err)
+	applyPath := last.FilePath
+	if runtime.GOOS == "windows" {
+		bmpPath := filepath.Join(a.rendersDir, "apply-current.bmp")
+		if err := stageBMP(last.FilePath, bmpPath); err != nil {
+			return ActionResult{}, fmt.Errorf("Windows용 배경화면 파일을 준비하지 못했습니다: %w", err)
+		}
+		applyPath = bmpPath
 	}
-	if err := winwallpaper.ApplyFile(bmpPath); err != nil {
-		return ActionResult{}, fmt.Errorf("Windows 배경화면 적용에 실패했습니다: %w", err)
+	if err := winwallpaper.ApplyFile(applyPath); err != nil {
+		return ActionResult{}, fmt.Errorf("%s 배경화면 적용에 실패했습니다: %w", platformName(), err)
 	}
 	return ActionResult{
 		FilePath: last.FilePath,
-		Message:  "Windows 배경화면으로 적용했습니다",
+		Message:  fmt.Sprintf("%s 배경화면으로 적용했습니다", platformName()),
 	}, nil
 }
 
@@ -217,10 +235,10 @@ func (a *App) SaveWallpaperAs(suggestedName string) (ActionResult, error) {
 	}
 
 	filename := ensureExtension(sanitizeFilename(suggestedName, "topster-wallpaper"), ".png")
-	chosen, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+	chosen, err := wailsruntime.SaveFileDialog(a.ctx, wailsruntime.SaveDialogOptions{
 		Title:           "배경화면 이미지 저장",
 		DefaultFilename: filename,
-		Filters: []runtime.FileFilter{
+		Filters: []wailsruntime.FileFilter{
 			{DisplayName: "PNG 이미지 (*.png)", Pattern: "*.png"},
 		},
 	})
@@ -257,10 +275,10 @@ func (a *App) SaveChartImageAs(chartImage, suggestedName string) (ActionResult, 
 	}
 
 	filename := ensureExtension(sanitizeFilename(suggestedName, "chart"), ".png")
-	chosen, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+	chosen, err := wailsruntime.SaveFileDialog(a.ctx, wailsruntime.SaveDialogOptions{
 		Title:           "차트 이미지 저장",
 		DefaultFilename: filename,
-		Filters: []runtime.FileFilter{
+		Filters: []wailsruntime.FileFilter{
 			{DisplayName: "PNG 이미지 (*.png)", Pattern: "*.png"},
 		},
 	})
@@ -278,25 +296,27 @@ func (a *App) SaveChartImageAs(chartImage, suggestedName string) (ActionResult, 
 }
 
 // SaveCurrentWindowsWallpaper backs up the image currently used as the
-// Windows desktop wallpaper to a user-chosen file.
+// desktop wallpaper to a user-chosen file. The method name is kept for
+// backwards compatibility with existing frontend bindings.
 func (a *App) SaveCurrentWindowsWallpaper(suggestedName string) (ActionResult, error) {
 	if err := a.requireContext(); err != nil {
 		return ActionResult{}, err
 	}
+	platform := platformName()
 	currentPath, err := winwallpaper.CurrentWallpaperPath()
 	if err != nil {
-		return ActionResult{}, fmt.Errorf("현재 Windows 배경화면을 찾지 못했습니다: %w", err)
+		return ActionResult{}, fmt.Errorf("현재 %s 배경화면을 찾지 못했습니다: %w", platform, err)
 	}
 	ext := strings.ToLower(filepath.Ext(currentPath))
 	if ext == "" || len(ext) > 5 {
 		ext = ".jpg"
 	}
-	filename := ensureExtension(sanitizeFilename(suggestedName, "current-windows-wallpaper"), ext)
+	filename := ensureExtension(sanitizeFilename(suggestedName, "current-wallpaper"), ext)
 
-	chosen, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-		Title:           "현재 Windows 배경화면 저장",
+	chosen, err := wailsruntime.SaveFileDialog(a.ctx, wailsruntime.SaveDialogOptions{
+		Title:           fmt.Sprintf("현재 %s 배경화면 저장", platform),
 		DefaultFilename: filename,
-		Filters: []runtime.FileFilter{
+		Filters: []wailsruntime.FileFilter{
 			{DisplayName: "이미지 파일 (*" + ext + ")", Pattern: "*" + ext},
 			{DisplayName: "모든 파일 (*.*)", Pattern: "*.*"},
 		},
@@ -313,7 +333,10 @@ func (a *App) SaveCurrentWindowsWallpaper(suggestedName string) (ActionResult, e
 	if err := winwallpaper.BackupCurrent(chosen); err != nil {
 		return ActionResult{}, fmt.Errorf("현재 배경화면을 저장하지 못했습니다: %w", err)
 	}
-	return ActionResult{FilePath: chosen, Message: "현재 Windows 배경화면을 저장했습니다"}, nil
+	return ActionResult{
+		FilePath: chosen,
+		Message:  fmt.Sprintf("현재 %s 배경화면을 저장했습니다", platform),
+	}, nil
 }
 
 // ImportTopster opens a .topster file and returns its normalized charts JSON,
@@ -322,9 +345,9 @@ func (a *App) ImportTopster() (ImportResult, error) {
 	if err := a.requireContext(); err != nil {
 		return ImportResult{}, err
 	}
-	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+	path, err := wailsruntime.OpenFileDialog(a.ctx, wailsruntime.OpenDialogOptions{
 		Title: "Topster 차트 불러오기",
-		Filters: []runtime.FileFilter{
+		Filters: []wailsruntime.FileFilter{
 			{DisplayName: "Topster 차트 (*.topster)", Pattern: "*.topster"},
 			{DisplayName: "모든 파일 (*.*)", Pattern: "*.*"},
 		},
@@ -382,10 +405,10 @@ func (a *App) ExportTopster(chartsJSON, suggestedName string) (ActionResult, err
 		suggestedName = fmt.Sprintf("Untitled %d", time.Now().UnixMilli())
 	}
 	filename := ensureExtension(sanitizeFilename(suggestedName, "chart"), ".topster")
-	chosen, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+	chosen, err := wailsruntime.SaveFileDialog(a.ctx, wailsruntime.SaveDialogOptions{
 		Title:           "Topster 차트 저장",
 		DefaultFilename: filename,
-		Filters: []runtime.FileFilter{
+		Filters: []wailsruntime.FileFilter{
 			{DisplayName: "Topster 차트 (*.topster)", Pattern: "*.topster"},
 		},
 	})

@@ -12,6 +12,7 @@ export type WallpaperBusy = null | 'templates' | 'preview' | 'apply' | 'save' | 
 interface WallpaperState {
   templates: WallpaperTemplate[]
   selectedTemplateId: string
+  platform: string
   preview: WallpaperRenderResult | null
   previewStale: boolean
   modalOpen: boolean
@@ -40,6 +41,7 @@ export const useWallpaperStore = defineStore('wallpaper', {
     return {
       templates: [],
       selectedTemplateId: DEFAULT_TEMPLATE_ID,
+      platform: '',
       preview: null,
       previewStale: false,
       modalOpen: false,
@@ -58,6 +60,13 @@ export const useWallpaperStore = defineStore('wallpaper', {
     hasPreview(state): boolean {
       return state.preview !== null
     },
+    platformLabel(state): string {
+      if (state.platform === 'darwin')
+        return 'macOS'
+      if (state.platform === 'windows')
+        return 'Windows'
+      return state.platform || '데스크톱'
+    },
   },
   actions: {
     async loadTemplates() {
@@ -65,7 +74,12 @@ export const useWallpaperStore = defineStore('wallpaper', {
         return
       this.busy = 'templates'
       try {
-        const templates = await backend.getTemplates()
+        const [templates, info] = await Promise.all([
+          backend.getTemplates(),
+          backend.getAppInfo().catch(() => null),
+        ])
+        if (info)
+          this.platform = info.platform
         this.templates = templates
         const saved = localStorage.getItem(TEMPLATE_STORAGE_KEY)
         if (saved && templates.some(t => t.id === saved)) {
@@ -139,7 +153,8 @@ export const useWallpaperStore = defineStore('wallpaper', {
         this.previewStale = false
         this.modalOpen = true
         const applied = await backend.applyLatestWallpaper()
-        this.statusMessage = `${applied.message || 'Windows 배경화면으로 적용했습니다.'} (${result.canvasWidth} × ${result.canvasHeight})`
+        const platform = this.platformLabel
+        this.statusMessage = `${applied.message || `${platform} 배경화면으로 적용했습니다.`} (${result.canvasWidth} × ${result.canvasHeight})`
       }
       catch (error) {
         this.errorMessage = formatError(error)
@@ -185,11 +200,13 @@ export const useWallpaperStore = defineStore('wallpaper', {
       this.errorMessage = ''
       this.statusMessage = ''
       try {
-        const saved = await backend.saveCurrentWindowsWallpaper('current-windows-wallpaper')
+        const platform = this.platformLabel
+        const suggested = this.platform === 'darwin' ? 'current-macos-wallpaper' : 'current-windows-wallpaper'
+        const saved = await backend.saveCurrentWindowsWallpaper(suggested)
         if (!saved.canceled) {
           this.statusMessage = saved.filePath
-            ? `현재 Windows 배경화면을 저장했습니다: ${saved.filePath}`
-            : '현재 Windows 배경화면을 저장했습니다.'
+            ? `현재 ${platform} 배경화면을 저장했습니다: ${saved.filePath}`
+            : `현재 ${platform} 배경화면을 저장했습니다.`
         }
       }
       catch (error) {

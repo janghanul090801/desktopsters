@@ -84,7 +84,7 @@ function onBackdropClick() {
             {{ wallpaper.busy === 'preview' ? '생성 중...' : '다시 생성' }}
           </button>
           <button class="modal-button primary" :disabled="wallpaper.isBusy" @click="wallpaper.applyWallpaper()">
-            {{ wallpaper.busy === 'apply' ? '적용 중...' : 'Windows 배경화면으로 적용' }}
+            {{ wallpaper.busy === 'apply' ? '적용 중...' : `${wallpaper.platformLabel} 배경화면으로 적용` }}
           </button>
           <button class="modal-button" :disabled="wallpaper.isBusy" @click="wallpaper.saveWallpaperAs()">
             {{ wallpaper.busy === 'save' ? '저장 중...' : '이미지 저장' }}

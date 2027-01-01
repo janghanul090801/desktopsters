@@ -1,16 +1,13 @@
-//go:build !windows
+//go:build !windows && !darwin
 
 package winwallpaper
 
 import "errors"
 
-var errUnsupported = errors.New("Windows 배경화면 기능은 Windows에서만 지원됩니다")
+var errUnsupported = errors.New("배경화면 적용은 Windows와 macOS에서만 지원됩니다")
 
-// ApplyFile is unavailable outside Windows.
+// ApplyFile is unavailable on this platform.
 func ApplyFile(string) error { return errUnsupported }
 
-// CurrentWallpaperPath is unavailable outside Windows.
+// CurrentWallpaperPath is unavailable on this platform.
 func CurrentWallpaperPath() (string, error) { return "", errUnsupported }
-
-// BackupCurrent is unavailable outside Windows.
-func BackupCurrent(string) error { return errUnsupported }

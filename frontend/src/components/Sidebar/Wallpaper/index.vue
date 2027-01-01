@@ -91,7 +91,7 @@ function onTemplateChange(event: Event) {
           :disabled="wallpaper.isBusy"
           @click="wallpaper.applyWallpaper()"
         >
-          {{ wallpaper.busy === 'apply' ? '배경화면 적용 중...' : 'Windows 배경화면으로 적용' }}
+          {{ wallpaper.busy === 'apply' ? '배경화면 적용 중...' : `${wallpaper.platformLabel} 배경화면으로 적용` }}
         </button>
         <div class="button-row">
           <button
@@ -139,7 +139,7 @@ function onTemplateChange(event: Event) {
         :disabled="wallpaper.isBusy"
         @click="wallpaper.saveCurrentWindowsWallpaper()"
       >
-        {{ wallpaper.busy === 'backup' ? '저장 중...' : '현재 Windows 배경화면 저장' }}
+        {{ wallpaper.busy === 'backup' ? '저장 중...' : `현재 ${wallpaper.platformLabel} 배경화면 저장` }}
       </button>
     </template>
   </div>

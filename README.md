@@ -1,7 +1,7 @@
 # Topster Wallpaper
 
-Topsters.org 에디터와 `.topster` 차트 형식을 기반으로 만든 Windows 데스크톱 배경화면 제작 앱입니다.
-기존 차트를 가져와 편집한 뒤, 모니터 해상도별 Wallpaper Template에 맞춰 합성하고 Windows 바탕 화면으로 바로 적용할 수 있습니다.
+Topsters.org 에디터와 `.topster` 차트 형식을 기반으로 만든 Windows / macOS 데스크톱 배경화면 제작 앱입니다.
+기존 차트를 가져와 편집한 뒤, 모니터 해상도별 Wallpaper Template에 맞춰 합성하고 Windows 또는 macOS 바탕 화면으로 바로 적용할 수 있습니다.
 
 - 기반 소스: [Topsters.org](https://topsters.org) (AGPL-3.0)
 - 기술 구성: Wails v2 (Go 백엔드 + Vue 3 / TypeScript 프론트엔드)
@@ -73,7 +73,7 @@ Topsters.org 에디터와 `.topster` 차트 형식을 기반으로 만든 Window
 
 #### 사용자 정의 템플릿 (확장 지점)
 
-템플릿 매니저는 `%LOCALAPPDATA%\TopsterWallpaper\templates\custom-templates.json` 파일이 있으면 시작 시 읽습니다.
+템플릿 매니저는 데이터 폴더의 `templates/custom-templates.json` 파일(Windows: `%LOCALAPPDATA%\TopsterWallpaper\templates\custom-templates.json`, macOS: `~/Library/Caches/TopsterWallpaper/templates/custom-templates.json`)이 있으면 시작 시 읽습니다.
 UI는 아직 없으며, 아래 형식의 JSON 배열을 직접 두면 템플릿 목록에 추가됩니다. 내장 템플릿과 같은 `id`는 무시됩니다.
 
 ```json
@@ -102,18 +102,19 @@ UI는 아직 없으며, 아래 형식의 JSON 배열을 직접 두면 템플릿 
    - 미리보기용 축소 transform, 빈 칸 placeholder 표시, 이미지 `src`/배경 이미지를 복제 DOM에서 정리한 뒤 캡처합니다
 2. Go(`internal/wallpaper`)에서 차트 이미지를 Catmull-Rom 보간으로 `imageHeight`에 맞게 리샘플링하고, 비율로 계산한 너비를 적용합니다
 3. 템플릿 캔버스를 배경색으로 채우고 `(imageX, imageY)`에 차트를 합성합니다(캔버스 밖은 잘라냄)
-4. 전체 해상도 PNG를 `%LOCALAPPDATA%\TopsterWallpaper\renders\wallpaper-latest.png`에 원자적으로 저장하고, 1600px JPEG 미리보기 데이터 URL을 UI에 반환합니다
+4. 전체 해상도 PNG를 데이터 폴더의 `renders/wallpaper-latest.png`에 원자적으로 저장하고, 1600px JPEG 미리보기 데이터 URL을 UI에 반환합니다
 
-### Windows 통합
+### 데스크톱 통합 (Windows / macOS)
 
 - **미리보기**: 캔버스/차트 이미지/배치 크기/위치 정보와 JPEG 미리보기, 모달에서 바로 적용/저장 가능
 - **Windows 배경화면으로 적용**: 최신 렌더 PNG를 `apply-current.bmp`로 변환한 뒤 `SystemParametersInfoW(SPI_SETDESKWALLPAPER)`로 적용하고, 표시 방식은 채우기(`WallpaperStyle=10`, `TileWallpaper=0`)로 설정합니다
+- **macOS 배경화면으로 적용**: 최신 렌더 PNG를 `osascript`로 System Events에 전달해 모든 데스크톱/스페이스의 배경화면으로 설정합니다. 처음 적용할 때 macOS의 System Events 자동화 권한 요청을 허용해 주세요
 - **이미지 저장**: 최신 렌더 PNG를 사용자가 고른 경로에 저장
 - **차트 이미지 저장**: 템플릿 없이 순수 차트 PNG 저장
-- **현재 Windows 배경화면 저장**: 레지스트리 `HKCU\Control Panel\Desktop\Wallpaper` 경로(없으면 테마의 `TranscodedWallpaper`/`CachedFiles`)에서 현재 배경화면 이미지를 복사
+- **현재 배경화면 저장**: Windows는 레지스트리 `HKCU\Control Panel\Desktop\Wallpaper` 경로(없으면 테마의 `TranscodedWallpaper`/`CachedFiles`), macOS는 System Events에서 현재 데스크톱 사진 경로를 읽어 현재 배경화면 이미지를 복사
 - **오류 처리**: 렌더 전 적용, 파일 없음, 다이얼로그 오류, API 실패 등을 한국어 메시지로 반환하고 UI에 표시
 
-> 적용 시 Windows가 배경화면을 처리하는 동안 `apply-current.bmp` 경로가 레지스트리에 기록됩니다. 앱 데이터 폴더를 지우면 적용했던 배경화면 파일이 사라지므로, 필요하면 "현재 Windows 배경화면 저장"으로 먼저 백업하거나 다시 생성해 적용하세요.
+> Windows에서 적용 시 `apply-current.bmp` 경로가 레지스트리에 기록됩니다. 앱 데이터 폴더를 지우면 적용했던 배경화면 파일이 사라지므로, 필요하면 "현재 배경화면 저장"으로 먼저 백업하거나 다시 생성해 적용하세요.
 
 ### 검색 소스 (API 키 불필요)
 
@@ -142,7 +143,7 @@ UI는 아직 없으며, 아래 형식의 JSON 배열을 직접 두면 템플릿 
   → Add Items 탭에서 검색/커스텀 아이템 추가·교체·이동, Options 탭에서 차트 꾸미기
   → Wallpaper 탭에서 템플릿 선택
   → 미리보기 생성
-  → Windows 배경화면으로 적용 / 이미지 저장
+  → Windows / macOS 배경화면으로 적용 / 이미지 저장
   → Import / Export 탭에서 .topster로 저장
 ```
 
@@ -158,7 +159,7 @@ Topster Wallpaper
 ├── internal/
 │   ├── topster/                    .topster 코덱 (Base64 + zlib + JSON), 테스트/샘플 포함
 │   ├── wallpaper/                  템플릿 모델/매니저, 합성 렌더러, 미리보기 JPEG
-│   ├── winwallpaper/               SystemParametersInfoW 적용, 현재 배경화면 탐색/백업
+│   ├── winwallpaper/               Windows/macOS 배경화면 적용, 현재 배경화면 탐색/백업
 │   ├── search/                     iTunes/Deezer/Open Library/Steam/IMDb/Wikipedia 검색
 │   └── imagecache/                 원격 이미지 다운로드/디스크 캐시 → data URL
 ├── tools/icongen/                  앱 아이콘 절차적 생성기 (build/appicon.png)
@@ -184,10 +185,10 @@ Topster Wallpaper
 | `Search(query, kind)` | `music`, `books`, `games`, `movies`, `shows` 검색 |
 | `FetchImageDataURL(url)` | 이미지 다운로드/캐시 후 data URL 반환 |
 | `RenderWallpaper(chartImage, templateID)` | 템플릿 합성, PNG 저장, 미리보기/배치 정보 반환 |
-| `ApplyLatestWallpaper()` | 최신 렌더를 BMP로 변환해 Windows 배경화면 적용 |
+| `ApplyLatestWallpaper()` | 최신 렌더를 Windows(BMP 변환) 또는 macOS 배경화면으로 적용 |
 | `SaveWallpaperAs(suggestedName)` | 최신 렌더 PNG를 다른 이름으로 저장 |
 | `SaveChartImageAs(chartImage, suggestedName)` | 순수 차트 PNG 저장 |
-| `SaveCurrentWindowsWallpaper(suggestedName)` | 현재 Windows 배경화면 이미지 백업 |
+| `SaveCurrentWindowsWallpaper(suggestedName)` | 현재 Windows/macOS 배경화면 이미지 백업 (기존 바인딩 이름 유지) |
 | `ImportTopster()` | `.topster` 열기 및 디코딩 |
 | `ExportTopster(chartsJSON, suggestedName)` | 차트 목록을 `.topster`로 저장 |
 | `DecodeTopster(text)` / `EncodeTopster(chartsJSON)` | 텍스트 기반 디코딩/인코딩 (진단 및 대체 경로) |
@@ -196,10 +197,12 @@ Topster Wallpaper
 
 | 위치 | 내용 |
 |---|---|
-| `%APPDATA%\TopsterWallpaper.exe\EBWebView` | WebView2 프로필. 차트 목록/활성 차트는 앱의 localStorage에 저장 |
-| `%LOCALAPPDATA%\TopsterWallpaper\renders` | `wallpaper-latest.png`, `apply-current.bmp` |
-| `%LOCALAPPDATA%\TopsterWallpaper\images` | 검색/차트 이미지 디스크 캐시 |
-| `%LOCALAPPDATA%\TopsterWallpaper\templates` | `custom-templates.json` (선택) |
+| `%APPDATA%\TopsterWallpaper.exe\EBWebView` (Windows) / `~/Library/WebKit/TopsterWallpaper` 등 (macOS) | 웹뷰 프로필. 차트 목록/활성 차트는 앱의 localStorage에 저장 |
+| `<데이터 폴더>\renders` 또는 `<데이터 폴더>/renders` | `wallpaper-latest.png`, Windows는 `apply-current.bmp` |
+| `<데이터 폴더>/images` | 검색/차트 이미지 디스크 캐시 |
+| `<데이터 폴더>/templates` | `custom-templates.json` (선택) |
+
+데이터 폴더는 Windows에서 `%LOCALAPPDATA%\TopsterWallpaper`, macOS에서 `~/Library/Caches/TopsterWallpaper`입니다.
 
 최신 렌더 정보(`lastRender`)는 실행 중인 프로세스 메모리에만 유지됩니다. 앱을 다시 실행한 뒤에는 배경화면 적용 전에 미리보기를 다시 생성해야 합니다.
 
@@ -209,7 +212,7 @@ Topster Wallpaper
 
 ### 요구 사항
 
-- Windows 10/11 (WebView2 Runtime; 최신 Windows에는 기본 포함)
+- Windows 10/11 (WebView2 Runtime; 최신 Windows에는 기본 포함) 또는 macOS (Xcode Command Line Tools 필요)
 - Go 1.27 이상 (개발 당시 `go1.27.0`)
 - Node.js 24 / npm 11 (개발 당시 `v24.22.1` / `11.19.1`)
 - Wails CLI v2.17.4
@@ -219,6 +222,8 @@ Topster Wallpaper
 
 ### 릴리스 빌드
 
+Windows:
+
 ```powershell
 $env:Path = "C:\Users\$env:USERNAME\go\bin;$env:Path"
 wails build -clean -platform windows/amd64
@@ -226,16 +231,45 @@ wails build -clean -platform windows/amd64
 
 결과물: `build/bin/TopsterWallpaper.exe` (프론트엔드 `frontend/dist`가 실행 파일에 임베드됨)
 
+macOS:
+
+```bash
+export PATH="$HOME/go/bin:$PATH"
+wails build -clean -platform darwin/universal
+```
+
+결과물: `build/bin/TopsterWallpaper.app` (`platform darwin/arm64` 또는 `darwin/amd64`로 단일 아키텍처 빌드도 가능)
+
 ### 개발 모드
+
+Windows:
 
 ```powershell
 $env:Path = "C:\Users\$env:USERNAME\go\bin;$env:Path"
 wails dev
 ```
 
+macOS:
+
+```bash
+export PATH="$HOME/go/bin:$PATH"
+wails dev
+```
+
 ### 테스트 및 검사
 
+Windows:
+
 ```powershell
+go test ./...
+go vet ./...
+cd frontend
+npm run build      # vue-tsc + vite build
+```
+
+macOS:
+
+```bash
 go test ./...
 go vet ./...
 cd frontend
@@ -257,12 +291,12 @@ go run ./tools/icongen
 
 ## 알려진 제한 사항
 
-- **Windows 전용**: 배경화면 적용은 Windows API 기반이며, 다른 OS용 구현은 없습니다.
-- **단일 배경화면 적용**: `SystemParametersInfoW`로 현재 배경화면을 교체합니다. 다중 모니터별 개별 배치, 모니터 해상도 자동 감지/자동 선택은 지원하지 않습니다.
+- **Windows / macOS 지원**: 배경화면 적용은 Windows API 또는 macOS `osascript`(System Events) 기반이며, Linux 등 다른 OS는 지원하지 않습니다. macOS에서는 첫 적용 시 자동화 권한을 허용해야 합니다.
+- **단일 배경화면 적용**: Windows에서는 `SystemParametersInfoW`, macOS에서는 모든 데스크톱/스페이스에 같은 배경화면을 설정합니다. 다중 모니터별 개별 배치, 모니터 해상도 자동 감지/자동 선택은 지원하지 않습니다.
 - **사용자 정의 템플릿**: JSON 파일로만 추가할 수 있고 편집 UI는 없습니다.
 - **차트 잘림**: `imageX`, `imageY`는 왼쪽 위 고정 기준이라 캔버스보다 큰 차트는 오른쪽/아래쪽이 잘립니다.
 - **검색**: 외부 공개 서비스에 의존하므로 오프라인에서는 동작하지 않습니다. IMDb suggestion 엔드포인트는 비공식입니다.
-- **적용 후 파일 의존**: 적용 시 `renders\apply-current.bmp`를 참조하므로 앱 데이터 폴더를 정리하면 Windows 배경화면이 비워질 수 있습니다.
+- **적용 후 파일 의존**: Windows에서 적용 시 `renders\apply-current.bmp`를 참조하므로 앱 데이터 폴더를 정리하면 배경화면이 비워질 수 있습니다.
 - **제거된 기능**: 원본 Topsters.org의 Last.fm 가져오기 및 API 키가 필요한 외부 검색 모듈은 포함하지 않았습니다.
 
 ---
